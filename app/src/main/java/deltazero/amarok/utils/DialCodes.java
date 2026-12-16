@@ -12,7 +12,7 @@ public final class DialCodes {
     private long lastLaunch;
 
     public static boolean valid(String code) {
-        return code != null && code.matches("[0-9]{6,12}");
+        return code != null && code.matches("[0-9]{4,12}");
     }
 
     public static String parse(String action, String uri) {

@@ -204,8 +204,8 @@
     <string name="dial_code_edit">修改拨号码</string>
     <string name="dial_code_title">拨号码 · %1$s</string>
     <string name="dial_code_help">在支持暗码的拨号盘输入 *#*#拨号码#*#*，无需按拨出。请避开系统暗码，不要使用真实密码。</string>
-    <string name="dial_code_hint">6–12 位数字</string>
-    <string name="dial_code_invalid">请输入 6–12 位数字。</string>
+    <string name="dial_code_hint">4–12 位数字</string>
+    <string name="dial_code_invalid">请输入 4–12 位数字。</string>
     <string name="dial_code_reserved">262765 用于打开 Amarok，请换一个号码。</string>
     <string name="dial_code_taken">其他应用已使用这个拨号码。</string>
     <string name="dial_code_error">无法保存拨号码。</string>

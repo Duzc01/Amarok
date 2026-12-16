@@ -219,8 +219,8 @@
     <string name="dial_code_edit">Edit dial code</string>
     <string name="dial_code_title">Dial code · %1$s</string>
     <string name="dial_code_help">Enter *#*#code#*#* in a compatible phone dialer. Do not press Call. Avoid system codes and real passwords.</string>
-    <string name="dial_code_hint">6–12 digits</string>
-    <string name="dial_code_invalid">Enter 6–12 digits only.</string>
+    <string name="dial_code_hint">4–12 digits</string>
+    <string name="dial_code_invalid">Enter 4–12 digits only.</string>
     <string name="dial_code_reserved">262765 opens Amarok. Choose another code.</string>
     <string name="dial_code_taken">Another app already uses this code.</string>
     <string name="dial_code_error">Could not save the dial code.</string>

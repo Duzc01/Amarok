@@ -28,10 +28,12 @@ public class DialCodesTest {
         }
     }
 
-    @Test public void acceptsOnlySixToTwelveAsciiDigits() {
+    @Test public void acceptsOnlyFourToTwelveAsciiDigits() {
+        assertEquals("0012", DialCodes.parse(NEW, PREFIX + "0012"));
+        assertEquals("01234", DialCodes.parse(OLD, PREFIX + "01234"));
         assertTrue(DialCodes.valid("123456"));
         assertTrue(DialCodes.valid("123456789012"));
-        for (String invalid : new String[]{null, "", "12345", "1234567890123", "12345a",
+        for (String invalid : new String[]{null, "", "123", "1234567890123", "12345a",
                 " 123456", "１２３４５６", "*#*#123456#*#*", "123456\n"}) {
             assertFalse(DialCodes.valid(invalid));
         }
