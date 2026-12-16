@@ -220,9 +220,9 @@
     <string name="warning">警告</string>
     <string name="appearance">外观</string>
     <string name="auto_hide">自动隐藏</string>
-    <string name="auto_hide_description">关闭屏幕后自动隐藏。</string>
+    <string name="auto_hide_description">息屏后隐藏应用和文件夹，包括通过桌面快捷方式、拨号盘或应用面板单独显示的应用。</string>
     <string name="auto_hide_delay">自动隐藏延迟</string>
-    <string name="auto_hide_delay_description">息屏多少分钟后自动隐藏。</string>
+    <string name="auto_hide_delay_description">从息屏开始计时，提前亮屏会取消本次隐藏。</string>
     <string name="automation">自动化</string>
     <string name="intent_api">Intent API</string>
     <string name="intent_api_docs">API 文档</string>

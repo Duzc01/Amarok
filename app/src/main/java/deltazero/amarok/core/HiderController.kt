@@ -106,14 +106,14 @@ constructor(
   fun removeManagedFolder(path: String) =
     folders.removeVisible(path, hiderStateRepo::removeManagedFolder)
 
+  internal fun hasHideTargets() = apps.hasHideTargets || folders.hasHideTargets
+
   fun processAll(
     context: Context,
     action: Hider.Action,
     target: Hider.Scope = Hider.Scope.ALL,
     external: Boolean = false,
-  ) {
-    process(context, action, target, external = external)
-  }
+  ) = process(context, action, target, external = external)
 
   fun forceUnhide(context: Context) {
     process(context, Hider.Action.UNHIDE, Hider.Scope.ALL, force = true)

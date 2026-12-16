@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  * The service's existence is a derived value of `quickHideService && state != HIDDEN`, not an
  * imperative side effect scattered across callers. This controller is the only code that starts and
  * stops [QuickHideService]; the service is a dumb host that renders [panicButtonState] onto a
- * single reused overlay. The flow is debounced so rapid hide/unhide bursts settle to one decision
+ * single reused overlay. Stops are debounced so rapid hide/unhide bursts settle to one decision
  * instead of churning the service (which used to orphan overlay windows), and [reconcile] keys off
  * the actual service liveness reported back via [onServiceCreated]/[onServiceDestroyed].
  *
@@ -84,7 +84,8 @@ constructor(
         .collect { _panicButtonState.value = it }
     }
 
-    // Sole authority over the service lifecycle. Debounced so toggle bursts settle to one decision.
+    // Start while the shortcut or dialer activity is still in the foreground. Delay only
+    // stops so quick hide/unhide cycles can reuse the same service.
     scope.launch {
       combine(
           settingsRepo.settings.map { it.quickHideService }.distinctUntilChanged(),
@@ -93,7 +94,7 @@ constructor(
         ) { enabled, state, anyManaged ->
           enabled && anyManaged && state != Hider.State.HIDDEN
         }
-        .debounce(DEBOUNCE_MS)
+        .debounce { run -> if (run) 0L else DEBOUNCE_MS }
         .distinctUntilChanged()
         .collect { run ->
           desiredRun = run

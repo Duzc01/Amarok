@@ -33,6 +33,19 @@ internal class HiderOperations(
   val hasManagedItems
     get() = managed.value.any { it !in removing }
 
+  // Read the same inputs as start() even if the combined UI state has not caught up yet.
+  val hasHideTargets
+    get() =
+      targetsForAction(
+          managed.value,
+          hidden.value,
+          actions.value,
+          Hider.Action.HIDE,
+          bulk = true,
+          removing = removing,
+        )
+        .isNotEmpty()
+
   // A second reversal can restore the original direction before its writer has stopped.
   fun isDraining(key: String) = batches.any { it.job.isCancelled && key in it.keys }
 
