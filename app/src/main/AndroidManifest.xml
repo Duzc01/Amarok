@@ -109,6 +109,12 @@
             android:noHistory="true"
             android:theme="@style/Theme.Amarok.Transparent" />
         <activity
+            android:name=".ui.DialerLaunchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Amarok.Transparent" />
+        <activity
             android:name=".ui.ShortcutLaunchActivity"
             android:exported="true"
             android:excludeFromRecents="true"
@@ -204,10 +210,9 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
-                <!-- 262765 is AMAROK in T9 -->
-                <data
-                    android:host="262765"
-                    android:scheme="android_secret_code" />
+                <action android:name="android.telephony.action.SECRET_CODE" />
+                <!-- User-defined numeric hosts and the original 262765 are checked in code. -->
+                <data android:scheme="android_secret_code" />
             </intent-filter>
         </receiver>
 

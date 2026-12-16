@@ -31,6 +31,12 @@ Traditional encryption tools are secure but slow — decrypting a large movie fi
 * **Secure Access**: Protect Amarok itself with a Password or Fingerprint lock.
 * **Camouflage Mode**: Disguise Amarok as a Calendar app.
 
+## Open one hidden app from the dialer
+
+In **Set Hidden Apps**, select an app and tap **Set dial code**. Use a unique 6–12 digit code. Enter `*#*#<code>#*#*` in a compatible system dialer without pressing Call. The app lock and screen-off auto-hide settings still apply. Deselecting the app clears its code.
+
+The code goes through the phone dialer. Avoid real passwords and manufacturer codes. The code `262765` opens Amarok. Codes are excluded from configuration exports.
+
 ## Screenshots
 
 <table>

@@ -63,7 +63,7 @@
     </RelativeLayout>
 
     <!--
-        第二行：创建快捷方式（仅已隐藏时显示，默认 GONE）
+        第二行：拨号码与创建快捷方式（仅已隐藏时显示，默认 GONE）
         paddingStart=68dp 精确对齐应用名左边：16(icon margin) + 40(icon) + 12(gap)
     -->
     <LinearLayout
@@ -77,11 +77,23 @@
         android:paddingBottom="8dp"
         android:visibility="gone">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/hideapp_dial_code"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:paddingHorizontal="0dp"
+            android:text="@string/dial_code_set"
+            android:textSize="12sp" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/hideapp_tv_shortcut"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:gravity="end"
             android:text="@string/create_shortcut"
             android:textSize="12sp"
             android:textColor="?attr/colorOnSurfaceVariant" />

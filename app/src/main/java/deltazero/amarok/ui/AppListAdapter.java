@@ -23,6 +23,7 @@ public class AppListAdapter extends ListAdapter<AppInfo, AppListAdapter.AppListH
 
     public interface OnAppToggleListener {
         void onAppToggled(AppInfo app);
+        void onDialCodeClicked(AppInfo app);
         void onShortcutToggled(AppInfo app, boolean create);
     }
 
@@ -63,7 +64,7 @@ public class AppListAdapter extends ListAdapter<AppInfo, AppListAdapter.AppListH
         private final ImageView ivAppIcon;
         private final LinearLayout llShortcut;
         private final MaterialCheckBox cbShortcut;
-        private AppInfo currentApp;
+        private final TextView dialCode;
 
         AppListHolder(View view) {
             super(view);
@@ -72,11 +73,11 @@ public class AppListAdapter extends ListAdapter<AppInfo, AppListAdapter.AppListH
             cbIsHidden = view.findViewById(R.id.hideapp_cb_ishidden);
             ivAppIcon = view.findViewById(R.id.hideapp_iv_appicon);
             llShortcut = view.findViewById(R.id.hideapp_ll_shortcut);
+            dialCode = view.findViewById(R.id.hideapp_dial_code);
             cbShortcut = view.findViewById(R.id.hideapp_cb_shortcut);
         }
 
         void bind(AppInfo app, OnAppToggleListener listener) {
-            currentApp = app;
             tvAppName.setText(app.label());
             tvPkgName.setText(app.packageName());
             ivAppIcon.setImageDrawable(app.icon());
@@ -84,32 +85,22 @@ public class AppListAdapter extends ListAdapter<AppInfo, AppListAdapter.AppListH
             boolean isHidden = PrefMgr.getHideApps().contains(app.packageName());
             boolean hasShortcut = PrefMgr.getShortcutApps().contains(app.packageName());
 
-            cbIsHidden.setOnCheckedChangeListener(null);
+            dialCode.setText(PrefMgr.getDialCodeTag(app.packageName()) == null
+                    ? R.string.dial_code_set : R.string.dial_code_edit);
+            dialCode.setOnClickListener(v -> listener.onDialCodeClicked(app));
+
             cbIsHidden.setChecked(isHidden);
 
             // 只有已隐藏时显示快捷方式行（第一行高度固定，不受影响）
             llShortcut.setVisibility(isHidden ? View.VISIBLE : View.GONE);
 
-            cbShortcut.setOnCheckedChangeListener(null);
             cbShortcut.setChecked(hasShortcut);
 
-            cbIsHidden.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (currentApp != null && buttonView.isPressed()) {
-                    listener.onAppToggled(currentApp);
-                    llShortcut.setVisibility(isChecked ? View.VISIBLE : View.GONE);
-                    if (!isChecked) {
-                        // 取消隐藏时同步清除快捷方式勾选状态
-                        cbShortcut.setOnCheckedChangeListener(null);
-                        cbShortcut.setChecked(false);
-                    }
-                }
+            cbIsHidden.setOnClickListener(v -> {
+                listener.onAppToggled(app);
+                bind(app, listener);
             });
-
-            cbShortcut.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (currentApp != null && buttonView.isPressed()) {
-                    listener.onShortcutToggled(currentApp, isChecked);
-                }
-            });
+            cbShortcut.setOnClickListener(v -> listener.onShortcutToggled(app, cbShortcut.isChecked()));
         }
     }
 }

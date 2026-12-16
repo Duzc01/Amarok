@@ -4,9 +4,10 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
-import android.widget.Toast;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SearchView;
 import androidx.core.view.MenuProvider;
 import androidx.lifecycle.ViewModelProvider;
@@ -16,8 +17,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import deltazero.amarok.AmarokActivity;
+import deltazero.amarok.PrefMgr;
 import deltazero.amarok.R;
 import deltazero.amarok.utils.AppInfoUtil;
 
@@ -66,12 +69,50 @@ public class SetHideAppActivity extends AmarokActivity {
             }
 
             @Override
+            public void onDialCodeClicked(AppInfoUtil.AppInfo app) {
+                editDialCode(app);
+            }
+
+            @Override
             public void onShortcutToggled(AppInfoUtil.AppInfo app, boolean create) {
                 viewModel.toggleShortcut(app, create);
             }
         });
         rvAppList.setAdapter(adapter);
         rvAppList.setLayoutManager(new LinearLayoutManager(this));
+    }
+
+    private void editDialCode(AppInfoUtil.AppInfo app) {
+        String pkg = app.packageName();
+        TextInputLayout field = (TextInputLayout) getLayoutInflater().inflate(R.layout.dialog_dial_code, null);
+        EditText input = field.findViewById(R.id.dial_code_input);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.dial_code_title, app.label()))
+                .setMessage(R.string.dial_code_help)
+                .setView(field)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.dial_code_save, null);
+        if (PrefMgr.getDialCodeTag(pkg) != null) {
+            builder.setNeutralButton(R.string.dial_code_remove, (dialog, which) -> {
+                PrefMgr.clearDialCode(pkg);
+                refreshRow(app);
+            });
+        }
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int error = PrefMgr.setDialCode(pkg, input.getText().toString());
+            if (error != 0) {
+                field.setError(getString(error));
+                return;
+            }
+            refreshRow(app);
+            dialog.dismiss();
+        });
+    }
+
+    private void refreshRow(AppInfoUtil.AppInfo app) {
+        int index = adapter.getCurrentList().indexOf(app);
+        if (index >= 0) adapter.notifyItemChanged(index);
     }
 
     private void setupSwipeRefresh() {

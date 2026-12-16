@@ -101,3 +101,4 @@ Provides multiple triggers for instant hide/unhide operations:
 - **Auto Hide on Screen Off:** Implemented via `ScreenStatusReceiver.java` and `AutoHideUtil.java`
 - **Intent API:** Managed by `ActionReceiver.java`
 - **Widget:** `ToggleWidget.java`
+- **Per-app dial codes:** `SetHideAppActivity` manages codes for selected apps. `DialerReceiver` routes Android secret codes via `DialCodes` and device-bound `DialCodeKey` tags to `DialerLaunchActivity`, which checks the app lock and uses `Hider.unhideOneWithCallback`. The reserved code 262765 opens Amarok.

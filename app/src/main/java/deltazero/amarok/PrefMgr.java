@@ -22,6 +22,8 @@ import deltazero.amarok.filehider.ChmodFileHider;
 import deltazero.amarok.filehider.NoMediaFileHider;
 import deltazero.amarok.filehider.NoneFileHider;
 import deltazero.amarok.filehider.ObfuscateFileHider;
+import deltazero.amarok.utils.DialCodeKey;
+import deltazero.amarok.utils.DialCodes;
 import deltazero.amarok.utils.UpdateUtil;
 
 public final class PrefMgr {
@@ -46,6 +48,7 @@ public final class PrefMgr {
         return mPrefs;
     }
 
+    private static final String DIAL_CODE_PREFIX = "dialCode.";
     public static final String HIDE_FILE_PATH = "hideFilePath";
     public static final String IS_HIDDEN = "isHidden";
     public static final String HIDE_PKG_NAMES = "hidePkgNames";
@@ -110,8 +113,33 @@ public final class PrefMgr {
     }
 
     public static void setHideApps(Set<String> pkgNames) {
-        mPrefEditor.putStringSet(HIDE_PKG_NAMES, pkgNames);
-        mPrefEditor.apply();
+        SharedPreferences.Editor editor = mPrefs.edit();
+        for (String pkg : getHideApps()) {
+            if (!pkgNames.contains(pkg)) editor.remove(DIAL_CODE_PREFIX + pkg);
+        }
+        editor.putStringSet(HIDE_PKG_NAMES, pkgNames).apply();
+    }
+
+    public static String getDialCodeTag(String pkg) {
+        return mPrefs.getString(DIAL_CODE_PREFIX + pkg, null);
+    }
+
+    public static void clearDialCode(String pkg) {
+        mPrefs.edit().remove(DIAL_CODE_PREFIX + pkg).apply();
+    }
+
+    /** Returns zero on success, otherwise the error message for the editor. */
+    public static int setDialCode(String pkg, String code) {
+        if (!DialCodes.valid(code)) return R.string.dial_code_invalid;
+        if (DialCodes.AMAROK.equals(code)) return R.string.dial_code_reserved;
+        Set<String> hidden = getHideApps();
+        if (!hidden.remove(pkg)) return R.string.dial_code_error;
+        String tag = DialCodeKey.tag(code, true);
+        if (tag == null) return R.string.dial_code_error;
+        if (DialCodes.findTarget(tag, hidden, PrefMgr::getDialCodeTag) != null)
+            return R.string.dial_code_taken;
+        mPrefs.edit().putString(DIAL_CODE_PREFIX + pkg, tag).apply();
+        return 0;
     }
 
     public static BaseAppHider getAppHider(Context context) {
@@ -439,6 +467,12 @@ public final class PrefMgr {
         set.add(packageName);
         mPrefEditor.putStringSet(TEMP_UNHIDDEN_PKG_NAMES, set);
         mPrefEditor.apply();
+    }
+
+    public static void removeTempUnhiddenApp(String packageName) {
+        Set<String> set = getTempUnhiddenApps();
+        set.remove(packageName);
+        mPrefs.edit().putStringSet(TEMP_UNHIDDEN_PKG_NAMES, set).apply();
     }
 
     public static void clearTempUnhiddenApps() {

@@ -36,6 +36,14 @@ Amarok 的设计理念为不对文件与应用进行复杂加密，而是进行�
 [![](https://img.shields.io/badge/Amarok%E4%BD%BF%E7%94%A8%E6%96%87%E6%A1%A3-%E7%82%B9%E5%87%BB%E6%9F%A5%E7%9C%8B-brightgreen)](https://deltazefiro.github.io/Amarok-doc/)  
 
 
+### 用拨号盘打开单个应用
+
+1. 在应用可见时打开「设置需要隐藏的应用」，勾选目标应用，点「设置拨号码」。
+2. 为它设置独立的 6–12 位数字。可在原处修改或清除，取消勾选应用也会清除号码。
+3. 隐藏后，在支持 Android 暗码的系统拨号盘输入 `*#*#数字#*#*`。输完最后一个星号即可，**不要按拨出**。如果启用了应用锁，请先完成验证。锁屏后是否重新隐藏取决于自动隐藏设置。
+
+`262765` 保留给 Amarok 主界面。拨号码会经过系统拨号盘，可能与厂商暗码冲突，请勿使用真实密码。拨号码不会随配置导出。
+
 ## 下载
 [![](https://img.shields.io/visual-studio-app-center/releases/version/deltazefiro/Amarok/2e57e3f726f6bdf0b9bd5e3791bd2c5d1ab1dbe2?color=blue&label=AppCenter)](https://install.appcenter.ms/users/deltazefiro/apps/amarok/distribution_groups/public) (推荐)  
 [![](https://img.shields.io/github/v/release/deltazefiro/Amarok-Hider?label=GithubRelease)](https://github.com/deltazefiro/Amarok-Hider/releases)  

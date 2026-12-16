@@ -167,12 +167,19 @@ public final class Hider {
      * 使用回调而非 LiveData，避免 LiveData 回放旧值导致未取消隐藏就启动 App 的问题。
      */
     public static void unhideOneWithCallback(Context context, String packageName, Runnable onComplete) {
+        unhideOneWithCallback(context, packageName, onComplete, null);
+    }
+
+    public static void unhideOneWithCallback(Context context, String packageName, Runnable onComplete,
+                                             Runnable onActivationFailed) {
         PrefMgr.getAppHider(context).tryToActivate((appHiderClass, succeed, msg) -> {
             if (succeed) {
                 processUnhideOne(context, packageName, onComplete);
                 return;
             }
             showNoHiderToast(context, msg);
+            if (onActivationFailed != null)
+                new Handler(Looper.getMainLooper()).post(onActivationFailed);
         });
     }
 
@@ -195,6 +202,22 @@ public final class Hider {
 
             if (onComplete != null) {
                 new Handler(Looper.getMainLooper()).post(onComplete);
+            }
+        });
+    }
+
+    /** Undo a single temporary reveal if its launch failed or was cancelled. */
+    public static void rehideAfterFailedLaunch(Context context, String pkg) {
+        threadHandler.post(() -> {
+            if (getState() != State.HIDDEN || !PrefMgr.getHideApps().contains(pkg)
+                    || !PrefMgr.getTempUnhiddenApps().contains(pkg)) return;
+            try {
+                boolean disableOnly = PrefMgr.isXHideEnabled() && PrefMgr.getDisableOnlyWithXHide();
+                PrefMgr.getAppHider(context).hide(Collections.singleton(pkg), disableOnly);
+                PrefMgr.removeTempUnhiddenApp(pkg);
+            } catch (SecurityException e) {
+                // Keep it in the temporary list for the next auto-hide attempt.
+                Log.w(TAG, "Unable to restore hidden state after launch failure.");
             }
         });
     }
