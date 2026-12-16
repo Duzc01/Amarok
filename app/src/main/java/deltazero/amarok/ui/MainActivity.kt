@@ -38,7 +38,6 @@ import deltazero.amarok.AmarokActivity
 import deltazero.amarok.R
 import deltazero.amarok.core.Hider
 import deltazero.amarok.core.HiderStateRepository
-import deltazero.amarok.receivers.DialerAppLaunch
 import deltazero.amarok.receivers.DialerReceiver
 import deltazero.amarok.ui.settings.DialerTestDialog
 import deltazero.amarok.ui.settings.SettingsScreen
@@ -188,7 +187,6 @@ class MainActivity : AmarokActivity() {
   }
 
   override fun onResume() {
-    DialerAppLaunch.onResumed(this, intent)
     // Check freshness now; returning from the calendar or app lock can take longer.
     if (DialerReceiver.consumeLaunch(intent)) dialerLaunch.awaitingUnlock = true
     super.onResume()

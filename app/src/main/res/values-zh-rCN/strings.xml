@@ -289,7 +289,7 @@
     <string name="dialer_test_message">部分手机会阻止 Amarok 从后台启动。隐藏图标前，请先确认能用拨号码重新打开 Amarok。</string>
     <string name="dialer_test_close">关闭 Amarok，等待 10 秒。</string>
     <string name="dialer_test_enter">在拨号盘输入以下代码，无需拨出。</string>
-    <string name="dialer_test_expected_result">输入最后一个星号后，应自动跳转到 Amarok。点按通知打开不算测试成功。</string>
+    <string name="dialer_test_expected_result">输入最后一个星号后，应自动跳转到 Amarok。</string>
     <string name="dialer_test_hint">数字 262765 在拨号盘上对应 AMAROK。</string>
     <string name="close_amarok">关闭 Amarok</string>
     <string name="dialer_test_success_title">拨号码测试成功</string>
@@ -354,15 +354,12 @@
     <string name="dial_code_set">设置拨号码</string>
     <string name="dial_code_edit">修改拨号码</string>
     <string name="dial_code_title">拨号码 · %1$s</string>
-    <string name="dial_code_help">在支持暗码的拨号盘输入 *#*#拨号码#*#*，无需按拨出。请避开系统暗码，不要使用真实密码。若没有自动跳转，可点按临时通知继续。</string>
+    <string name="dial_code_help">在支持暗码的拨号盘输入 *#*#拨号码#*#*，无需按拨出。请避开系统暗码，不要使用真实密码。</string>
     <string name="dial_code_hint">4–12 位数字</string>
     <string name="dial_code_invalid">请输入 4–12 位数字。</string>
     <string name="dial_code_reserved">262765 用于打开 Amarok，请换一个号码。</string>
     <string name="dial_code_taken">其他应用已使用这个拨号码。</string>
     <string name="dial_code_error">无法保存拨号码。</string>
-    <string name="dial_code_channel">快捷打开</string>
-    <string name="dial_code_continue">点按继续打开</string>
-    <string name="dial_code_notifications_disabled">无法自动跳转。请允许 Amarok 发送通知，以便点按继续。</string>
     <string name="dial_code_launch_error">无法打开应用。</string>
     <string name="dial_code_remove">清除拨号码</string>
     <string name="dial_code_save">保存</string>

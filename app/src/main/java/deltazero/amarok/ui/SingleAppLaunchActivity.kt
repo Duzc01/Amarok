@@ -12,7 +12,6 @@ import deltazero.amarok.R
 import deltazero.amarok.core.Hider
 import deltazero.amarok.core.HiderStateRepository
 import deltazero.amarok.core.HiderStateRepository.LaunchOptions
-import deltazero.amarok.receivers.DialerAppLaunch
 import deltazero.amarok.receivers.DialerReceiver
 import deltazero.amarok.utils.SecurityUtil
 import javax.inject.Inject
@@ -23,15 +22,9 @@ import kotlinx.coroutines.withContext
 
 @AndroidEntryPoint
 class DialerLaunchActivity : SingleAppLaunchActivity() {
-  override fun onResume() {
-    DialerAppLaunch.onResumed(this, intent)
-    super.onResume()
-  }
-
   override fun target(options: LaunchOptions): String? {
     val started = intent.getLongExtra(DialerReceiver.EXTRA_LAUNCH_TIME, -1)
-    if (started < 0 || SystemClock.elapsedRealtime() - started !in 0L..DialerAppLaunch.VALID_MS)
-      return null
+    if (started < 0 || SystemClock.elapsedRealtime() - started !in 0L..60_000L) return null
     return options.target(intent.getStringExtra(EXTRA_TAG))
   }
 
@@ -70,10 +63,7 @@ abstract class SingleAppLaunchActivity : AmarokActivity() {
         if (reveal) Hider.processApps(applicationContext, setOf(pkg), Hider.Action.UNHIDE) else null
       try {
         job?.join()
-        if (pkg in repo.hiddenApps.value) {
-          showLaunchError()
-          return@launch
-        }
+        if (pkg in repo.hiddenApps.value) return@launch
         // PackageManager may take a moment to publish the newly enabled launcher entry.
         for (attempt in 0..10) {
           if (!canLaunch(pkg)) return@launch

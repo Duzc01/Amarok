@@ -179,9 +179,7 @@
             <intent-filter>
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
                 <action android:name="android.telephony.action.SECRET_CODE" />
-                <!-- Keep the original explicit AMAROK host alongside per-app numeric codes. -->
-                <data android:scheme="android_secret_code" android:host="262765" />
-                <data android:scheme="android_secret_code" android:host="*" />
+                <data android:scheme="android_secret_code" />
             </intent-filter>
         </receiver>
 
