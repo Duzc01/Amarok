@@ -355,7 +355,7 @@
     <string name="dialer_test_message">Some phones block this code. Before hiding the icon, make sure you can reopen Amarok.</string>
     <string name="dialer_test_close">Close Amarok and wait 10 seconds.</string>
     <string name="dialer_test_enter">Enter this code in the Phone app. No need to call.</string>
-    <string name="dialer_test_expected_result">Amarok should open automatically when you type the last star.</string>
+    <string name="dialer_test_expected_result">Amarok should open automatically when you type the last star. Opening from a notification does not pass this test.</string>
     <string name="dialer_test_hint">The digits 262765 spell AMAROK on a phone keypad.</string>
     <string name="close_amarok">Close Amarok</string>
     <string name="dialer_test_success_title">The code worked</string>
@@ -367,12 +367,15 @@
     <string name="dial_code_set">Set dial code</string>
     <string name="dial_code_edit">Edit dial code</string>
     <string name="dial_code_title">Dial code · %1$s</string>
-    <string name="dial_code_help">Enter *#*#code#*#* in a compatible phone dialer. Do not press Call. Avoid system codes and real passwords.</string>
+    <string name="dial_code_help">Enter *#*#code#*#* in a compatible phone dialer. Do not press Call. Avoid system codes and real passwords. If it does not open automatically, tap the temporary notification to continue.</string>
     <string name="dial_code_hint">4–12 digits</string>
     <string name="dial_code_invalid">Enter 4–12 digits only.</string>
     <string name="dial_code_reserved">262765 opens Amarok. Choose another code.</string>
     <string name="dial_code_taken">Another app already uses this code.</string>
     <string name="dial_code_error">Could not save the dial code.</string>
+    <string name="dial_code_channel">Quick launch</string>
+    <string name="dial_code_continue">Tap to continue</string>
+    <string name="dial_code_notifications_disabled">Could not open automatically. Allow Amarok notifications to continue with a tap.</string>
     <string name="dial_code_launch_error">Could not open the app.</string>
     <string name="dial_code_remove">Remove code</string>
     <string name="dial_code_save">Save</string>
