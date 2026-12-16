@@ -54,6 +54,8 @@ constructor(
 
   private lateinit var appHider: AppHider
   private lateinit var fileHider: FileHider
+  private var appliedAppConfig: AppHiderConfig? = null
+  private var appliedFileConfig: FileHiderConfig? = null
 
   private val _folderProgress = MutableStateFlow<Map<String, FileProgress>>(emptyMap())
   val folderProgress =
@@ -229,6 +231,40 @@ constructor(
     settingsRepo.setFileHiderMode(mode)
   }
 
+  suspend fun switchAppHiderAndAwait(mode: AppHiderMode): ActivationResult =
+    withContext(Dispatchers.Main.immediate) {
+      val settings = settingsRepo.settings.value
+      appliedAppConfig =
+        AppHiderConfig(
+          mode = mode,
+          disableOnly = settings.xHideEnabled && settings.disableOnlyWithXHide,
+        )
+      settingsRepo.setAppHiderMode(mode)
+      val hider = buildAppHider(applicationContext, mode)
+      appHider = hider
+      val result = withContext(Dispatchers.IO) { hider.activate() }
+      _appHiderError.value = if (result.success) 0 else result.msgResId
+      result
+    }
+
+  suspend fun switchFileHiderAndAwait(mode: FileHiderMode): ActivationResult =
+    withContext(Dispatchers.Main.immediate) {
+      val settings = settingsRepo.settings.value
+      appliedFileConfig =
+        FileHiderConfig(
+          mode = mode,
+          obfuscateFileHeader = settings.obfuscateFileHeader,
+          obfuscateTextFile = settings.obfuscateTextFile,
+          obfuscateTextFileEnhanced = settings.obfuscateTextFileEnhanced,
+        )
+      settingsRepo.setFileHiderMode(mode)
+      val hider = buildFileHider(applicationContext, mode)
+      fileHider = hider
+      val result = withContext(Dispatchers.IO) { hider.activate() }
+      _fileHiderError.value = if (result.success) 0 else result.msgResId
+      result
+    }
+
   private suspend fun activate(
     error: MutableStateFlow<Int>,
     activate: suspend () -> ActivationResult,
@@ -244,13 +280,13 @@ constructor(
 
   private fun startConfigObservers(context: Context) {
     scope.launch {
-      var appliedConfig = AppHiderConfig.from(settingsRepo.settings.value)
+      appliedAppConfig = AppHiderConfig.from(settingsRepo.settings.value)
       settingsRepo.settings
         .map { AppHiderConfig.from(it) }
         .distinctUntilChanged()
         .collect { config ->
-          if (config == appliedConfig) return@collect
-          appliedConfig = config
+          if (config == appliedAppConfig) return@collect
+          appliedAppConfig = config
           val hider = buildAppHider(context, config.mode)
           appHider = hider
           activate(_appHiderError, hider::activate)
@@ -258,13 +294,13 @@ constructor(
     }
 
     scope.launch {
-      var appliedConfig = FileHiderConfig.from(settingsRepo.settings.value)
+      appliedFileConfig = FileHiderConfig.from(settingsRepo.settings.value)
       settingsRepo.settings
         .map { FileHiderConfig.from(it) }
         .distinctUntilChanged()
         .collect { config ->
-          if (config == appliedConfig) return@collect
-          appliedConfig = config
+          if (config == appliedFileConfig) return@collect
+          appliedFileConfig = config
           val hider = buildFileHider(context, config.mode)
           fileHider = hider
           activate(_fileHiderError, hider::activate)

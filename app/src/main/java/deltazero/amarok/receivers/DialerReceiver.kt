@@ -13,7 +13,6 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import deltazero.amarok.AmarokApplication
 import deltazero.amarok.ui.DialerLaunchActivity
 import deltazero.amarok.ui.MainActivity
-import deltazero.amarok.utils.DialCodeKey
 import deltazero.amarok.utils.DialCodes
 
 class DialerReceiver : BroadcastReceiver() {
@@ -27,8 +26,8 @@ class DialerReceiver : BroadcastReceiver() {
       val repo = (context.applicationContext as? AmarokApplication)?.hiderStateRepo ?: return
       val options = repo.launchOptions.value
       if (options.tags.isEmpty()) return
-      val tag = DialCodeKey.tag(code, false) ?: return
-      val target = options.target(tag) ?: return
+      val target = options.targetForCode(code) ?: return
+      val tag = options.tags[target] ?: return
       if (!launches.shouldLaunch(target, action, startedAt)) return
       context.startActivity(
         Intent(context, DialerLaunchActivity::class.java)

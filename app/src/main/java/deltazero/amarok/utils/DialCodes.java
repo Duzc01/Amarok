@@ -1,6 +1,8 @@
 package deltazero.amarok.utils;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /** Rules shared by the editor and the two generations of Android dialer broadcasts. */
@@ -30,6 +32,19 @@ public final class DialCodes {
             if (tag.equals(tagFor.apply(pkg))) return pkg;
         }
         return null;
+    }
+
+    public static String findTargetByCode(
+            String code, Map<String, String> tags, BiPredicate<String, String> matcher) {
+        if (!valid(code) || tags == null || tags.isEmpty()) return null;
+        for (Map.Entry<String, String> entry : tags.entrySet()) {
+            if (matcher.test(code, entry.getValue())) return entry.getKey();
+        }
+        return null;
+    }
+
+    public static String findTargetByCode(String code, Map<String, String> tags) {
+        return findTargetByCode(code, tags, DialCodeKey::matches);
     }
 
     // Some dialers deliver both actions for a single entry. Never retain the digits.

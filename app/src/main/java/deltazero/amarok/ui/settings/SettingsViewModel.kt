@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import deltazero.amarok.apphider.AppHiderMode
+import deltazero.amarok.calendar.CalendarRepository
+import deltazero.amarok.core.ConfigImportCoordinator
 import deltazero.amarok.core.Hider
 import deltazero.amarok.core.HiderStateRepository
 import deltazero.amarok.core.LockTrigger
@@ -40,8 +42,10 @@ class SettingsViewModel
 @Inject
 constructor(
   @param:ApplicationContext private val application: Context,
-  private val settingsRepo: SettingsRepository,
+  internal val settingsRepo: SettingsRepository,
   internal val hiderStateRepo: HiderStateRepository,
+  internal val calendarRepo: CalendarRepository,
+  internal val configImportCoordinator: ConfigImportCoordinator,
 ) : ViewModel() {
 
   private val appVersionName = packageVersionName(application)

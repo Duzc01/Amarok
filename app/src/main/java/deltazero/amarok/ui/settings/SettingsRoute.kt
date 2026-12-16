@@ -23,7 +23,14 @@ fun SettingsScreen(
 
   SettingsScreenContent(
     state = state,
-    configSection = { ConfigSection(viewModel.hiderStateRepo) },
+    configSection = {
+      ConfigSection(
+        repo = viewModel.hiderStateRepo,
+        settingsRepo = viewModel.settingsRepo,
+        calendarRepo = viewModel.calendarRepo,
+        importCoordinator = viewModel.configImportCoordinator,
+      )
+    },
     isHidden = hasHiddenFiles,
     workmodeActions =
       WorkmodeActions(

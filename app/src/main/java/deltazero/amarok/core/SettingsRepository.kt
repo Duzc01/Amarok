@@ -24,6 +24,41 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+data class ImportedSettings(
+  val appHiderMode: AppHiderMode? = null,
+  val fileHiderMode: FileHiderMode? = null,
+  val obfuscateFileHeader: Boolean? = null,
+  val obfuscateTextFile: Boolean? = null,
+  val obfuscateTextFileEnhanced: Boolean? = null,
+  val xHideEnabled: Boolean? = null,
+  val disableOnlyWithXHide: Boolean? = null,
+  val password: String? = null,
+  val hasPassword: Boolean = false,
+  val biometricAuth: Boolean? = null,
+  val lockTrigger: LockTrigger? = null,
+  val disguise: Boolean? = null,
+  val hideFromRecents: Boolean? = null,
+  val blockScreenshots: Boolean? = null,
+  val disableSecurityWhenUnhidden: Boolean? = null,
+  val disableToasts: Boolean? = null,
+  val quickHideService: Boolean? = null,
+  val panicButton: Boolean? = null,
+  val panicButtonColor: Int? = null,
+  val panicButtonY: Int? = null,
+  val panicButtonLeftEdge: Boolean? = null,
+  val autoHide: Boolean? = null,
+  val autoHideDelay: Int? = null,
+  val intentApiEnabled: Boolean? = null,
+  val intentApiKey: String? = null,
+  val hasIntentApiKey: Boolean = false,
+  val shellCommands: List<ShellCommand>? = null,
+  val dynamicColor: Boolean? = null,
+  val darkTheme: Int? = null,
+  val invertTileColor: Boolean? = null,
+  val updateChannel: UpdateUtil.UpdateChannel? = null,
+  val autoUpdate: Boolean? = null,
+)
+
 data class IntentApiSettings(val enabled: Boolean, val key: String? = null) {
   fun accepts(providedKey: String?): Boolean =
     enabled && (key == null || (key.isNotBlank() && key == providedKey))
@@ -224,6 +259,111 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     dataStore.edit { it[Keys.UPDATE_CHANNEL] = channel.name }
 
   suspend fun setAutoUpdate(enabled: Boolean) = dataStore.edit { it[Keys.AUTO_UPDATE] = enabled }
+
+  suspend fun applyImportedBaseSettings(imported: ImportedSettings): Int {
+    var count = 0
+    dataStore.edit { prefs ->
+      imported.obfuscateFileHeader?.let {
+        prefs[Keys.OBFUSCATE_FILE_HEADER] = it
+        count++
+      }
+      imported.obfuscateTextFile?.let {
+        prefs[Keys.OBFUSCATE_TEXT_FILE] = it
+        count++
+      }
+      imported.obfuscateTextFileEnhanced?.let {
+        prefs[Keys.OBFUSCATE_TEXT_FILE_ENHANCED] = it
+        count++
+      }
+      imported.xHideEnabled?.let {
+        prefs[Keys.X_HIDE_ENABLED] = it
+        count++
+      }
+      imported.disableOnlyWithXHide?.let {
+        prefs[Keys.DISABLE_ONLY_WITH_X_HIDE] = it
+        count++
+      }
+      imported.biometricAuth?.let {
+        prefs[Keys.BIOMETRIC_AUTH] = it
+        count++
+      }
+      imported.lockTrigger?.let {
+        prefs[Keys.LOCK_TRIGGER] = it.key
+        count++
+      }
+      imported.hideFromRecents?.let {
+        prefs[Keys.HIDE_FROM_RECENTS] = it
+        count++
+      }
+      imported.blockScreenshots?.let {
+        prefs[Keys.BLOCK_SCREENSHOTS] = it
+        count++
+      }
+      imported.disableSecurityWhenUnhidden?.let {
+        prefs[Keys.DISABLE_SECURITY_WHEN_UNHIDDEN] = it
+        count++
+      }
+      imported.disableToasts?.let {
+        prefs[Keys.DISABLE_TOASTS] = it
+        count++
+      }
+      imported.panicButtonColor?.let {
+        prefs[Keys.PANIC_BUTTON_COLOR] = it
+        count++
+      }
+      imported.panicButtonY?.let {
+        prefs[Keys.PANIC_BUTTON_Y] = it
+        count++
+      }
+      imported.panicButtonLeftEdge?.let {
+        prefs[Keys.PANIC_BUTTON_LEFT_EDGE] = it
+        count++
+      }
+      imported.autoHide?.let {
+        prefs[Keys.AUTO_HIDE] = it
+        count++
+      }
+      imported.autoHideDelay?.let {
+        prefs[Keys.AUTO_HIDE_DELAY] = it.coerceAtLeast(0)
+        count++
+      }
+      imported.intentApiEnabled?.let {
+        prefs[Keys.INTENT_API_ENABLED] = it
+        count++
+      }
+      if (imported.hasIntentApiKey) {
+        val key = imported.intentApiKey?.takeIf { it.isNotBlank() }
+        if (key != null) prefs[Keys.INTENT_API_KEY] = key else prefs.remove(Keys.INTENT_API_KEY)
+        count++
+      }
+      imported.shellCommands?.let { incoming ->
+        val merged = decodeCommands(prefs[Keys.SHELL_COMMANDS]).toMutableList()
+        for (cmd in incoming) {
+          val idx = merged.indexOfFirst { it.id == cmd.id }
+          if (idx < 0) merged.add(cmd) else merged[idx] = cmd
+        }
+        prefs[Keys.SHELL_COMMANDS] = merged.encodeCommands()
+        count++
+      }
+      imported.dynamicColor?.let {
+        prefs[Keys.DYNAMIC_COLOR] = it
+        count++
+      }
+      imported.invertTileColor?.let {
+        prefs[Keys.INVERT_TILE_COLOR] = it
+        count++
+      }
+      imported.updateChannel?.let {
+        prefs[Keys.UPDATE_CHANNEL] = it.name
+        count++
+      }
+      imported.autoUpdate?.let {
+        prefs[Keys.AUTO_UPDATE] = it
+        count++
+      }
+    }
+    return count
+  }
 
   // Preference keys — names kept compatible with legacy SharedPreferences for easy cross-reference
 

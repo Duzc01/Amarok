@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import deltazero.amarok.R
 import deltazero.amarok.core.HiderStateRepository
 import deltazero.amarok.utils.AppInfoUtil.AppInfo
-import deltazero.amarok.utils.DialCodeKey
 import deltazero.amarok.utils.DialCodes
 import deltazero.amarok.utils.ShortcutUtil
 import java.io.IOException
@@ -80,13 +79,10 @@ internal fun AppLaunchOptions(app: AppInfo, repo: HiderStateRepository) {
       error =
         try {
           when {
-            clear -> repo.setDialCodeTag(pkg, null)
+            clear -> repo.setDialCode(pkg, null)
             !DialCodes.valid(digits) -> R.string.dial_code_invalid
             digits == DialCodes.AMAROK -> R.string.dial_code_reserved
-            else -> {
-              val tag = withContext(Dispatchers.IO) { DialCodeKey.tag(digits, true) }
-              if (tag == null) R.string.dial_code_error else repo.setDialCodeTag(pkg, tag)
-            }
+            else -> withContext(Dispatchers.IO) { repo.setDialCode(pkg, digits) }
           }
         } catch (_: IOException) {
           R.string.dial_code_error

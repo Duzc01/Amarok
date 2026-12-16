@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import deltazero.amarok.R
+import deltazero.amarok.utils.DialCodeKey
 import deltazero.amarok.utils.DialCodes
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,6 +52,11 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     val shortcuts: Set<String> = emptySet(),
   ) {
     fun target(tag: String?): String? = DialCodes.findTarget(tag, tags.keys, tags::get)
+
+    fun targetForCode(
+      code: String?,
+      matcher: (String, String) -> Boolean = DialCodeKey::matches,
+    ): String? = DialCodes.findTargetByCode(code, tags, matcher)
   }
 
   lateinit var launchOptions: StateFlow<LaunchOptions>
@@ -95,6 +101,24 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     return error
   }
 
+  suspend fun setDialCode(pkg: String, code: String?): Int {
+    if (code == null) return setDialCodeTag(pkg, null)
+    if (!DialCodes.valid(code)) return R.string.dial_code_invalid
+    if (code == DialCodes.AMAROK) return R.string.dial_code_reserved
+    val portableTag = DialCodeKey.createPortableTag(code) ?: return R.string.dial_code_error
+    var error = 0
+    dataStore.edit { prefs ->
+      val managed = prefs[Keys.MANAGED_APPS].orEmpty()
+      val owner = prefs.launchOptions().targetForCode(code)
+      when {
+        pkg !in managed -> error = R.string.dial_code_error
+        owner != null && owner != pkg -> error = R.string.dial_code_taken
+        else -> prefs[Keys.tag(pkg)] = portableTag
+      }
+    }
+    return error
+  }
+
   suspend fun setShortcut(pkg: String, enabled: Boolean) {
     dataStore.edit { prefs ->
       val shortcuts = prefs[Keys.SHORTCUTS].orEmpty()
@@ -111,12 +135,24 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     this[Keys.HIDDEN_APPS] = this[Keys.HIDDEN_APPS].orEmpty().intersect(apps)
   }
 
-  suspend fun mergeConfig(apps: Set<String>, shortcuts: Set<String>, folders: Set<String>) {
+  suspend fun mergeConfig(
+    apps: Set<String>,
+    shortcuts: Set<String>,
+    folders: Set<String>,
+    dialCodes: Map<String, String> = emptyMap(),
+  ) {
     dataStore.edit { prefs ->
       val managed = prefs[Keys.MANAGED_APPS].orEmpty() + apps
       prefs[Keys.MANAGED_APPS] = managed
       prefs[Keys.SHORTCUTS] = (prefs[Keys.SHORTCUTS].orEmpty() + shortcuts).intersect(managed)
       prefs[Keys.MANAGED_FOLDERS] = prefs[Keys.MANAGED_FOLDERS].orEmpty() + folders
+      val usedTags = prefs.launchOptions().tags.values.toMutableSet()
+      for ((pkg, tag) in dialCodes) {
+        if (pkg !in managed || !DialCodeKey.isPortable(tag)) continue
+        if (prefs[Keys.tag(pkg)] != null || tag in usedTags) continue
+        prefs[Keys.tag(pkg)] = tag
+        usedTags += tag
+      }
     }
   }
 

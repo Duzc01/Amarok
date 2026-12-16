@@ -7,6 +7,7 @@ import deltazero.amarok.core.SettingsRepository
 object SecurityUtil {
   private var locked = true
   private var disguised = true
+  @Volatile var suppressLockTriggers = false
 
   @JvmStatic
   fun lockAndDisguise() {
@@ -16,6 +17,7 @@ object SecurityUtil {
 
   /** Re-arm lock and disguise if [trigger] matches the user's configured [LockTrigger]. */
   fun onTrigger(trigger: LockTrigger, settingsRepo: SettingsRepository) {
+    if (suppressLockTriggers) return
     if (settingsRepo.settings.value.lockTrigger == trigger) lockAndDisguise()
   }
 

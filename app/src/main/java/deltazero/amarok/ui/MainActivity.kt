@@ -36,6 +36,7 @@ import com.hjq.permissions.OnPermissionCallback
 import dagger.hilt.android.AndroidEntryPoint
 import deltazero.amarok.AmarokActivity
 import deltazero.amarok.R
+import deltazero.amarok.core.ConfigImportCoordinator
 import deltazero.amarok.core.Hider
 import deltazero.amarok.core.HiderStateRepository
 import deltazero.amarok.receivers.DialerReceiver
@@ -58,6 +59,7 @@ internal class DialerLaunchState : ViewModel() {
 class MainActivity : AmarokActivity() {
 
   @Inject lateinit var hiderStateRepo: HiderStateRepository
+  @Inject lateinit var configImportCoordinator: ConfigImportCoordinator
   private val settingsViewModel: SettingsViewModel by viewModels()
   private lateinit var navController: NavHostController
   private val dialerLaunch by viewModels<DialerLaunchState>()
@@ -172,12 +174,17 @@ class MainActivity : AmarokActivity() {
         .setOnCancelListener { PermissionUtil.requestStoragePermission(this) }
         .show()
       lifecycleScope.launch(Dispatchers.IO) { settingsRepo.setShowWelcome(false) }
-    } else {
+    } else if (!configImportCoordinator.hasPendingImport()) {
       PermissionUtil.requestStoragePermission(this)
     }
     if (settingsRepo.settings.value.autoUpdate) {
       UpdateUtil.checkAndNotify(this, true)
     }
+  }
+
+  override fun onDestroy() {
+    configImportCoordinator.onActivityDestroyed(this)
+    super.onDestroy()
   }
 
   override fun onNewIntent(intent: Intent) {
@@ -193,6 +200,7 @@ class MainActivity : AmarokActivity() {
   }
 
   override fun onUnlockedResume() {
+    configImportCoordinator.resumeIfPending(this)
     if (!dialerLaunch.awaitingUnlock) return
     dialerLaunch.awaitingUnlock = false
     lifecycleScope.launch {

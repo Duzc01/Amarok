@@ -71,6 +71,7 @@ class ShizukuAppHider(private val context: Context, private val options: AppHide
             }
           }
         Shizuku.addRequestPermissionResultListener(listener)
+        cont.invokeOnCancellation { Shizuku.removeRequestPermissionResultListener(listener) }
         Shizuku.requestPermission(SHIZUKU_REQ_CODE)
       }
     } catch (e: IllegalStateException) {

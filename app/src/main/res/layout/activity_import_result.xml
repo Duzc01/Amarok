@@ -32,6 +32,37 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- 应用设置与授权 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/import_result_title_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/import_section_settings"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:layout_marginBottom="4dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/import_result_card_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/colorOutline">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/import_result_tv_settings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:lineSpacingMultiplier="1.4"
+                    android:text="—" />
+
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 隐藏应用 -->
             <com.google.android.material.textview.MaterialTextView
                 android:layout_width="wrap_content"
@@ -50,6 +81,37 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/import_result_tv_hide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="12dp"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:lineSpacingMultiplier="1.4"
+                    android:text="—" />
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 拨号码 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/import_result_title_dial"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/import_section_dial"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:layout_marginBottom="4dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/import_result_card_dial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/colorOutline">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/import_result_tv_dial"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="12dp"

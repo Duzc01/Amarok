@@ -13,6 +13,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,6 +38,31 @@ class CalendarRepository @Inject constructor(@ApplicationContext context: Contex
   suspend fun save(event: CalendarEvent) = change(event.id, event)
 
   suspend fun delete(event: CalendarEvent) = change(event.id, null)
+
+  suspend fun exportEvents(): List<CalendarEvent> = events.first()
+
+  suspend fun mergeEvents(imported: List<CalendarEvent>): Int =
+    lock.withLock {
+      if (imported.isEmpty()) return@withLock 0
+      var addedCount = 0
+      val now = Instant.now()
+      val zone = ZoneId.systemDefault()
+      val entries =
+        store.updateData { current ->
+          val existingIds = current.mapTo(mutableSetOf()) { it.event.id }
+          val additions =
+            imported
+              .filter { it.id.isNotBlank() && it.id !in existingIds }
+              .distinctBy { it.id }
+              .map { event ->
+                addedCount++
+                Entry(event, event.nextReminderDate(now, zone))
+              }
+          if (additions.isEmpty()) current else current + additions
+        }
+      if (addedCount > 0) schedule(entries)
+      addedCount
+    }
 
   private suspend fun change(id: String, replacement: CalendarEvent?) =
     lock.withLock {

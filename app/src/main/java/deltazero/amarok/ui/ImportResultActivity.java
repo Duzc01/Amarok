@@ -43,6 +43,11 @@ public class ImportResultActivity extends AmarokActivity {
     public static final String EXTRA_SC_SKIPPED    = "sc_skipped";
     public static final String EXTRA_FILE_IMPORTED = "file_imported";
     public static final String EXTRA_FILE_SKIPPED  = "file_skipped";
+    public static final String EXTRA_DIAL_IMPORTED = "dial_imported";
+    public static final String EXTRA_DIAL_SKIPPED  = "dial_skipped";
+    public static final String EXTRA_SETTINGS_COUNT = "settings_count";
+    public static final String EXTRA_CALENDAR_COUNT = "calendar_count";
+    public static final String EXTRA_PERMISSION_NOTES = "permission_notes";
 
     private static final String ACTION_SHORTCUT_PINNED =
             "deltazero.amarok.ACTION_SHORTCUT_PINNED";
@@ -66,6 +71,11 @@ public class ImportResultActivity extends AmarokActivity {
         List<String> scSkipped    = getIntent().getStringArrayListExtra(EXTRA_SC_SKIPPED);
         List<String> fileImported = getIntent().getStringArrayListExtra(EXTRA_FILE_IMPORTED);
         List<String> fileSkipped  = getIntent().getStringArrayListExtra(EXTRA_FILE_SKIPPED);
+        List<String> dialImported = getIntent().getStringArrayListExtra(EXTRA_DIAL_IMPORTED);
+        List<String> dialSkipped  = getIntent().getStringArrayListExtra(EXTRA_DIAL_SKIPPED);
+        List<String> permNotes    = getIntent().getStringArrayListExtra(EXTRA_PERMISSION_NOTES);
+        int settingsCount         = getIntent().getIntExtra(EXTRA_SETTINGS_COUNT, 0);
+        int calendarCount         = getIntent().getIntExtra(EXTRA_CALENDAR_COUNT, 0);
 
         if (hideImported == null) hideImported = java.util.Collections.emptyList();
         if (hideSkipped  == null) hideSkipped  = java.util.Collections.emptyList();
@@ -73,12 +83,33 @@ public class ImportResultActivity extends AmarokActivity {
         if (scSkipped    == null) scSkipped    = java.util.Collections.emptyList();
         if (fileImported == null) fileImported = java.util.Collections.emptyList();
         if (fileSkipped  == null) fileSkipped  = java.util.Collections.emptyList();
+        if (dialImported == null) dialImported = java.util.Collections.emptyList();
+        if (dialSkipped  == null) dialSkipped  = java.util.Collections.emptyList();
+        if (permNotes    == null) permNotes    = java.util.Collections.emptyList();
 
+        TextView tvSettingsTitle = findViewById(R.id.import_result_title_settings);
+        View cardSettings        = findViewById(R.id.import_result_card_settings);
+        TextView tvSettings      = findViewById(R.id.import_result_tv_settings);
+        TextView tvDialTitle     = findViewById(R.id.import_result_title_dial);
+        View cardDial            = findViewById(R.id.import_result_card_dial);
+        TextView tvDial          = findViewById(R.id.import_result_tv_dial);
         TextView tvHideResult = findViewById(R.id.import_result_tv_hide);
         TextView tvScResult   = findViewById(R.id.import_result_tv_sc);
         TextView tvFileResult = findViewById(R.id.import_result_tv_file);
         btnCreateShortcuts    = findViewById(R.id.import_result_btn_create_shortcuts);
         MaterialButton btnDone = findViewById(R.id.import_result_btn_done);
+
+        if (settingsCount > 0 || calendarCount > 0 || !permNotes.isEmpty()) {
+            tvSettingsTitle.setVisibility(View.VISIBLE);
+            cardSettings.setVisibility(View.VISIBLE);
+            tvSettings.setText(buildSettingsText(settingsCount, calendarCount, permNotes));
+        }
+
+        if (!dialImported.isEmpty() || !dialSkipped.isEmpty()) {
+            tvDialTitle.setVisibility(View.VISIBLE);
+            cardDial.setVisibility(View.VISIBLE);
+            tvDial.setText(buildDialText(dialImported, dialSkipped));
+        }
 
         tvHideResult.setText(buildHideText(hideImported, hideSkipped));
         tvScResult.setText(buildScText(scImported, scSkipped));
@@ -164,6 +195,36 @@ public class ImportResultActivity extends AmarokActivity {
     // 文本构建
     // -------------------------------------------------------------------------
 
+    private String buildSettingsText(int settingsCount, int calendarCount, List<String> permNotes) {
+        StringBuilder sb = new StringBuilder();
+        if (settingsCount > 0) {
+            sb.append(getString(R.string.import_settings_applied, settingsCount));
+        }
+        if (calendarCount > 0) {
+            if (sb.length() > 0) sb.append("\n");
+            sb.append(getString(R.string.import_calendar_applied, calendarCount));
+        }
+        for (String note : permNotes) {
+            if (sb.length() > 0) sb.append("\n");
+            sb.append("• ").append(note);
+        }
+        return sb.toString();
+    }
+
+    private String buildDialText(List<String> imported, List<String> skipped) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(getString(R.string.import_dial_success, imported.size()));
+        if (!imported.isEmpty()) {
+            sb.append("：").append(String.join(", ", imported));
+        }
+        sb.append("\n");
+        sb.append(getString(R.string.import_dial_skipped, skipped.size()));
+        if (!skipped.isEmpty()) {
+            sb.append("：").append(String.join(", ", skipped));
+        }
+        return sb.toString();
+    }
+
     private String buildHideText(List<String> imported, List<String> skipped) {
         StringBuilder sb = new StringBuilder();
         sb.append(getString(R.string.import_hide_success, imported.size()));
@@ -214,6 +275,11 @@ public class ImportResultActivity extends AmarokActivity {
         intent.putStringArrayListExtra(EXTRA_SC_SKIPPED,    new ArrayList<>(result.scSkipped));
         intent.putStringArrayListExtra(EXTRA_FILE_IMPORTED, new ArrayList<>(result.fileImported));
         intent.putStringArrayListExtra(EXTRA_FILE_SKIPPED,  new ArrayList<>(result.fileSkipped));
+        intent.putStringArrayListExtra(EXTRA_DIAL_IMPORTED, new ArrayList<>(result.dialCodeImported));
+        intent.putStringArrayListExtra(EXTRA_DIAL_SKIPPED,  new ArrayList<>(result.dialCodeSkipped));
+        intent.putExtra(EXTRA_SETTINGS_COUNT, result.settingsAppliedCount);
+        intent.putExtra(EXTRA_CALENDAR_COUNT, result.calendarImportedCount);
+        intent.putStringArrayListExtra(EXTRA_PERMISSION_NOTES, new ArrayList<>(result.permissionNotes));
         return intent;
     }
 }
