@@ -19,8 +19,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
+        <package android:name="deltazero.amarok.xhide" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
         </intent>
@@ -68,29 +70,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-
         <activity
-            android:name=".ui.settings.SettingsActivity"
-            android:exported="false" />
+            android:name=".ui.DialerLaunchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Amarok.Transparent" />
         <activity
-            android:name=".ui.settings.SwitchFileHiderActivity"
-            android:exported="false" />
+            android:name=".ui.ShortcutLaunchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Amarok.Transparent" />
         <activity
-            android:name=".ui.settings.ObfuscateFileHiderSettingsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.settings.SwitchAppHiderActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.SetHideFilesActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.SetHideAppActivity"
+            android:name=".ui.ImportResultActivity"
             android:exported="false" />
         <activity
             android:name=".ui.CalendarActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Calculator" />
+            android:exported="false" />
         <activity
             android:name=".ui.SecurityAuthActivity"
             android:excludeFromRecents="true"
@@ -102,28 +99,6 @@
             android:exported="false"
             android:noHistory="true"
             android:theme="@style/Theme.Amarok.Transparent" />
-        <activity
-            android:name=".ui.DsmActivationActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:noHistory="true"
-            android:theme="@style/Theme.Amarok.Transparent" />
-        <activity
-            android:name=".ui.DialerLaunchActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Amarok.Transparent" />
-        <activity
-            android:name=".ui.ShortcutLaunchActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@style/Theme.Amarok.Transparent" />
-        <activity
-            android:name=".ui.ImportResultActivity"
-            android:exported="false" />
-
         <service
             android:name=".QSTileService"
             android:exported="true"
@@ -156,17 +131,14 @@
         </service>
 
         <receiver
-            android:name=".receivers.AdminReceiver"
-            android:exported="true"
-            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            android:name=".calendar.CalendarReminderReceiver"
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
-                <action android:name="android.app.develop.action.DEVICE_DELEGATION" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.app.develop.delegation"
-                android:resource="@xml/app_delegation" />
         </receiver>
         <receiver
             android:name=".receivers.ActionReceiver"
@@ -180,6 +152,9 @@
             </intent-filter>
         </receiver>
         <receiver
+            android:name=".receivers.LocalActionReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".widget.ToggleWidget"
             android:exported="true">
             <intent-filter>
@@ -192,17 +167,10 @@
         </receiver>
         <receiver
             android:name=".receivers.PackageUpdateReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_REPLACED" />
                 <data android:scheme="package" />
-            </intent-filter>
-        </receiver>
-        <receiver
-            android:name=".receivers.ShortcutReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="deltazero.amarok.SHORTCUT_LAUNCH" />
             </intent-filter>
         </receiver>
         <receiver
@@ -211,7 +179,6 @@
             <intent-filter>
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
                 <action android:name="android.telephony.action.SECRET_CODE" />
-                <!-- User-defined numeric hosts and the original 262765 are checked in code. -->
                 <data android:scheme="android_secret_code" />
             </intent-filter>
         </receiver>
@@ -223,19 +190,6 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="@string/xposed_desc" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="93" />
-        <meta-data
-            android:name="xposedscope"
-            android:value="android" />
 
     </application>
 

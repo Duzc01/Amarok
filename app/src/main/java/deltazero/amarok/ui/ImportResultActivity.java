@@ -5,17 +5,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
@@ -30,9 +22,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import deltazero.amarok.AmarokActivity;
-import deltazero.amarok.PrefMgr;
 import deltazero.amarok.R;
-import deltazero.amarok.utils.AppInfoUtil.AppInfo;
 import deltazero.amarok.utils.ConfigPorter.ImportResult;
 import deltazero.amarok.utils.ShortcutUtil;
 
@@ -44,9 +34,8 @@ import deltazero.amarok.utils.ShortcutUtil;
  * 系统在用户确认（或设备静默确认）后发送广播，收到广播后触发下一个，
  * 避免连续调用被节流/丢弃。
  */
+@dagger.hilt.android.AndroidEntryPoint
 public class ImportResultActivity extends AmarokActivity {
-
-    private static final String TAG = "ImportResultActivity";
 
     public static final String EXTRA_HIDE_IMPORTED = "hide_imported";
     public static final String EXTRA_HIDE_SKIPPED  = "hide_skipped";
@@ -78,12 +67,12 @@ public class ImportResultActivity extends AmarokActivity {
         List<String> fileImported = getIntent().getStringArrayListExtra(EXTRA_FILE_IMPORTED);
         List<String> fileSkipped  = getIntent().getStringArrayListExtra(EXTRA_FILE_SKIPPED);
 
-        if (hideImported == null) hideImported = List.of();
-        if (hideSkipped  == null) hideSkipped  = List.of();
-        if (scImported   == null) scImported   = List.of();
-        if (scSkipped    == null) scSkipped    = List.of();
-        if (fileImported == null) fileImported = List.of();
-        if (fileSkipped  == null) fileSkipped  = List.of();
+        if (hideImported == null) hideImported = java.util.Collections.emptyList();
+        if (hideSkipped  == null) hideSkipped  = java.util.Collections.emptyList();
+        if (scImported   == null) scImported   = java.util.Collections.emptyList();
+        if (scSkipped    == null) scSkipped    = java.util.Collections.emptyList();
+        if (fileImported == null) fileImported = java.util.Collections.emptyList();
+        if (fileSkipped  == null) fileSkipped  = java.util.Collections.emptyList();
 
         TextView tvHideResult = findViewById(R.id.import_result_tv_hide);
         TextView tvScResult   = findViewById(R.id.import_result_tv_sc);
@@ -149,63 +138,13 @@ public class ImportResultActivity extends AmarokActivity {
         }
 
         String pkg = pendingShortcuts.get(idx);
-        PackageManager pm = getPackageManager();
-        try {
-            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-            AppInfo appInfo = new AppInfo(
-                    pkg,
-                    ai.loadLabel(pm).toString(),
-                    (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0,
-                    false,
-                    ai.loadIcon(pm)
-            );
-            pinShortcutWithCallback(appInfo);
-        } catch (PackageManager.NameNotFoundException e) {
-            Log.w(TAG, "App not found, skip: " + pkg);
-            // 跳过这个，继续下一个
-            pinNextShortcut();
-        }
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.O)
-    private void pinShortcutWithCallback(AppInfo app) {
-        ShortcutManager sm = getSystemService(ShortcutManager.class);
-        if (!sm.isRequestPinShortcutSupported()) {
-            // 不支持 pin，直接全部标记完成
-            shortcutIndex.set(pendingShortcuts.size());
-            pinNextShortcut();
-            return;
-        }
-
-        Intent launchIntent = new Intent(this,
-                deltazero.amarok.ui.ShortcutLaunchActivity.class);
-        launchIntent.setAction(Intent.ACTION_VIEW);
-        launchIntent.putExtra(ShortcutLaunchActivity.EXTRA_TARGET_PACKAGE, app.packageName());
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(this,
-                ShortcutUtil.shortcutId(app.packageName()))
-                .setShortLabel(app.label())
-                .setLongLabel(app.label())
-                .setIcon(Icon.createWithBitmap(drawableToBitmap(app.icon())))
-                .setIntent(launchIntent)
-                .build();
-
-        // 创建回调 PendingIntent：pin 完成后系统发此广播
-        Intent callbackIntent = new Intent(ACTION_SHORTCUT_PINNED);
-        callbackIntent.setPackage(getPackageName());
+        Intent callbackIntent = new Intent(ACTION_SHORTCUT_PINNED).setPackage(getPackageName());
         PendingIntent callback = PendingIntent.getBroadcast(
-                this, idx(app.packageName()),
-                callbackIntent,
+                this, idx(pkg), callbackIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        sm.requestPinShortcut(shortcut, callback.getIntentSender());
-
-        // 同步更新 Prefs（ShortcutUtil.createShortcut 内部会做，这里直接复用逻辑）
-        // 不调 ShortcutUtil.createShortcut 是因为需要自定义 callback
-        java.util.Set<String> shortcuts = PrefMgr.getShortcutApps();
-        shortcuts.add(app.packageName());
-        PrefMgr.setShortcutApps(shortcuts);
+        if (!ShortcutUtil.pin(this, pkg, callback.getIntentSender())) {
+            btnCreateShortcuts.setText(R.string.shortcut_not_supported);
+        }
     }
 
     /** 为每个包名生成稳定的 requestCode，避免 PendingIntent 冲突 */
@@ -266,20 +205,6 @@ public class ImportResultActivity extends AmarokActivity {
         }
         return sb.toString();
     }
-
-    private static Bitmap drawableToBitmap(Drawable drawable) {
-        int w = drawable.getIntrinsicWidth()  > 0 ? drawable.getIntrinsicWidth()  : 96;
-        int h = drawable.getIntrinsicHeight() > 0 ? drawable.getIntrinsicHeight() : 96;
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bmp);
-        drawable.setBounds(0, 0, w, h);
-        drawable.draw(canvas);
-        return bmp;
-    }
-
-    // -------------------------------------------------------------------------
-    // Intent builder
-    // -------------------------------------------------------------------------
 
     public static Intent buildIntent(Context context, ImportResult result) {
         Intent intent = new Intent(context, ImportResultActivity.class);

@@ -51,9 +51,12 @@ public class DialCodesTest {
 
     @Test public void suppressesDoubleDeliveryButAllowsAnotherAppAndLaterRetry() {
         DialCodes launches = new DialCodes();
-        assertTrue(launches.shouldLaunch("one", 100));
-        assertFalse(launches.shouldLaunch("one", 200));
-        assertTrue(launches.shouldLaunch("one", 1600));
-        assertTrue(launches.shouldLaunch("two", 1700));
+        assertTrue(launches.shouldLaunch("one", OLD, 100));
+        assertFalse(launches.shouldLaunch("one", NEW, 200));
+        assertTrue(launches.shouldLaunch("one", OLD, 300));
+        assertTrue(launches.shouldLaunch("one", OLD, 400));
+        assertTrue(launches.shouldLaunch("one", NEW, 2000));
+        assertTrue(launches.shouldLaunch("two", OLD, 2100));
+        assertFalse(launches.shouldLaunch("two", NEW, 2200));
     }
 }

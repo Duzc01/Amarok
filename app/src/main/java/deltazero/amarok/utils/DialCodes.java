@@ -9,6 +9,7 @@ public final class DialCodes {
     private static final String PREFIX = "android_secret_code://";
 
     private String lastTarget;
+    private String lastAction;
     private long lastLaunch;
 
     public static boolean valid(String code) {
@@ -32,8 +33,14 @@ public final class DialCodes {
     }
 
     // Some dialers deliver both actions for a single entry. Never retain the digits.
-    public boolean shouldLaunch(String target, long now) {
-        if (target.equals(lastTarget) && now - lastLaunch < 1500) return false;
+    public boolean shouldLaunch(String target, String action, long now) {
+        // Suppress the companion action only. A new entry from the same dialer may be a retry.
+        if (target.equals(lastTarget) && !action.equals(lastAction)
+                && now >= lastLaunch && now - lastLaunch < 1500) {
+            lastTarget = null;
+            return false;
+        }
+        lastAction = action;
         lastTarget = target;
         lastLaunch = now;
         return true;

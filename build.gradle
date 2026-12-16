@@ -2,22 +2,35 @@ buildscript {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+        maven { url = 'https://jitpack.io' }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.1'
+        classpath 'com.android.tools.build:gradle:9.1.1'
         classpath 'dev.rikka.tools.autoresconfig:gradle-plugin:1.2.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10'
+        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.10'
+        classpath 'com.google.devtools.ksp:symbol-processing-gradle-plugin:2.2.10-2.0.2'
+        classpath 'com.google.dagger:hilt-android-gradle-plugin:2.59.2'
+        classpath 'com.diffplug.spotless:spotless-plugin-gradle:7.0.4'
     }
 }
+
+apply plugin: 'com.diffplug.spotless'
 
 allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+        maven { url = 'https://jitpack.io' }
     }
 }
 
-tasks.register('clean', Delete) {
-    delete rootProject.buildDir
+spotless {
+    if (project.hasProperty('spotlessRatchetFrom')) {
+        ratchetFrom project.property('spotlessRatchetFrom')
+    }
+    kotlin {
+        target '**/*.kt'
+        ktfmt('0.58').googleStyle()
+    }
 }
