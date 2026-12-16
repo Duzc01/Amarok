@@ -32,7 +32,11 @@ jobs:
           echo 'org.gradle.vfs.watch=true' >> gradle.properties
           echo 'org.gradle.jvmargs=-Xmx2048m' >> gradle.properties
           echo 'android.native.buildOutput=verbose' >> gradle.properties
-          ./gradlew :app:assembleFossDebug :xhide:assembleDebug
+          ./gradlew :app:assembleFossDebug :xhide:assembleDebug \
+          -Pandroid.injected.signing.store.file="${{ github.workspace }}/debug.keystore" \
+          -Pandroid.injected.signing.store.password="android" \
+          -Pandroid.injected.signing.key.alias="androiddebugkey" \
+          -Pandroid.injected.signing.key.password="android"
       - name: Upload Amarok APK
         if: success()
         uses: actions/upload-artifact@v4
