@@ -2,16 +2,20 @@ package deltazero.amarok.ui
 
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import deltazero.amarok.AmarokActivity
 import deltazero.amarok.R
+import deltazero.amarok.applyWindowPrivacy
 import deltazero.amarok.core.Hider
 import deltazero.amarok.core.HiderStateRepository
 import deltazero.amarok.core.HiderStateRepository.LaunchOptions
+import deltazero.amarok.core.SettingsRepository
 import deltazero.amarok.receivers.DialerReceiver
 import deltazero.amarok.utils.SecurityUtil
 import javax.inject.Inject
@@ -21,8 +25,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @AndroidEntryPoint
-class DialerLaunchActivity : SingleAppLaunchActivity() {
-  override fun target(options: LaunchOptions): String? {
+class DialerLaunchActivity : AppCompatActivity() {
+  @Inject lateinit var repo: HiderStateRepository
+  @Inject lateinit var settingsRepo: SettingsRepository
+  private val launcher = SingleAppLauncher(this, ::target)
+
+  override fun onStart() {
+    applyWindowPrivacy(settingsRepo.settings.value)
+    super.onStart()
+  }
+
+  // DialerReceiver verifies the code before starting this non-exported activity.
+  // It never unlocks Amarok or dismisses its disguise.
+  override fun onResume() {
+    super.onResume()
+    launcher.start(repo)
+  }
+
+  private fun target(options: LaunchOptions): String? {
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val started = intent.getLongExtra(DialerReceiver.EXTRA_LAUNCH_TIME, -1)
     if (started < 0 || SystemClock.elapsedRealtime() - started !in 0L..60_000L) return null
     return options.target(intent.getStringExtra(EXTRA_TAG))
@@ -34,29 +55,44 @@ class DialerLaunchActivity : SingleAppLaunchActivity() {
 }
 
 @AndroidEntryPoint
-class ShortcutLaunchActivity : SingleAppLaunchActivity() {
-  override fun target(options: LaunchOptions): String? =
-    intent.getStringExtra(EXTRA_TARGET_PACKAGE)?.takeIf { it in options.shortcuts }
+class ShortcutLaunchActivity : AmarokActivity() {
+  @Inject lateinit var repo: HiderStateRepository
+  private val launcher = SingleAppLauncher(this, ::target)
+
+  override fun onUnlockedResume() = launcher.start(repo)
+
+  private fun target(options: LaunchOptions): String? {
+    if (SecurityUtil.isUnlockRequired(settingsRepo) || SecurityUtil.isDisguiseNeeded(settingsRepo))
+      return null
+    return intent.getStringExtra(EXTRA_TARGET_PACKAGE)?.takeIf { it in options.shortcuts }
+  }
 
   companion object {
     const val EXTRA_TARGET_PACKAGE = "target_package"
   }
 }
 
-@AndroidEntryPoint
-abstract class SingleAppLaunchActivity : AmarokActivity() {
-  @Inject lateinit var repo: HiderStateRepository
+private class SingleAppLauncher(
+  private val activity: AppCompatActivity,
+  private val target: (LaunchOptions) -> String?,
+) {
   private var started = false
 
-  protected abstract fun target(options: LaunchOptions): String?
+  fun start(repo: HiderStateRepository) {
+    fun canLaunch(pkg: String) =
+      activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+        !activity.isFinishing &&
+        !activity.getSystemService(KeyguardManager::class.java).isKeyguardLocked &&
+        pkg == target(repo.launchOptions.value) &&
+        pkg in repo.managedApps.value &&
+        pkg !in Hider.appActions.value
 
-  // AmarokActivity handles both the calendar disguise and the app lock first.
-  override fun onUnlockedResume() {
     if (started) return
     val pkg = target(repo.launchOptions.value)
-    if (pkg == null || !canLaunch(pkg)) return finish()
+    if (pkg == null || !canLaunch(pkg)) return activity.finish()
     started = true
-    lifecycleScope.launch {
+    activity.lifecycleScope.launch {
+      val applicationContext = activity.applicationContext
       val reveal = pkg in repo.hiddenApps.value
       var launched = false
       val job =
@@ -67,9 +103,9 @@ abstract class SingleAppLaunchActivity : AmarokActivity() {
         // PackageManager may take a moment to publish the newly enabled launcher entry.
         for (attempt in 0..10) {
           if (!canLaunch(pkg)) return@launch
-          val launch = packageManager.getLaunchIntentForPackage(pkg)
+          val launch = activity.packageManager.getLaunchIntentForPackage(pkg)
           if (launch != null) {
-            startActivity(launch)
+            activity.startActivity(launch)
             launched = true
             return@launch
           }
@@ -82,28 +118,18 @@ abstract class SingleAppLaunchActivity : AmarokActivity() {
       } catch (_: SecurityException) {
         showLaunchError()
       } finally {
-        if (job != null && !launched && !isChangingConfigurations) {
+        if (job != null && !launched && !activity.isChangingConfigurations) {
           withContext(NonCancellable) {
             job.join()
             if (pkg !in repo.hiddenApps.value && pkg !in Hider.appActions.value)
               Hider.processApps(applicationContext, setOf(pkg), Hider.Action.HIDE)
           }
         }
-        finish()
+        activity.finish()
       }
     }
   }
 
-  private fun canLaunch(pkg: String) =
-    lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-      !isFinishing &&
-      !getSystemService(KeyguardManager::class.java).isKeyguardLocked &&
-      !SecurityUtil.isUnlockRequired(settingsRepo) &&
-      !SecurityUtil.isDisguiseNeeded(settingsRepo) &&
-      pkg == target(repo.launchOptions.value) &&
-      pkg in repo.managedApps.value &&
-      pkg !in Hider.appActions.value
-
   private fun showLaunchError() =
-    Toast.makeText(this, R.string.dial_code_launch_error, Toast.LENGTH_SHORT).show()
+    Toast.makeText(activity, R.string.dial_code_launch_error, Toast.LENGTH_SHORT).show()
 }
