@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -44,6 +45,11 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
   lateinit var hiddenApps: StateFlow<Set<String>>
     private set
 
+  // Keep the origin of the reveal across process restarts. Opening the last app individually
+  // leaves the same hidden set as "reveal all", but must not start Quick Hide.
+  lateinit var appsRevealedTogether: StateFlow<Boolean>
+    private set
+
   lateinit var hiddenFolders: StateFlow<Set<String>>
     private set
 
@@ -71,6 +77,14 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     hiddenApps =
       prefs
         .map { it[Keys.HIDDEN_APPS].orEmpty().intersect(it[Keys.MANAGED_APPS].orEmpty()) }
+        .stateIn(scope)
+    appsRevealedTogether =
+      prefs
+        .map {
+          it[Keys.APPS_REVEALED_TOGETHER] == true &&
+            it[Keys.MANAGED_APPS].orEmpty().isNotEmpty() &&
+            it[Keys.HIDDEN_APPS].orEmpty().isEmpty()
+        }
         .stateIn(scope)
     hiddenFolders =
       prefs
@@ -131,6 +145,7 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
   private fun MutablePreferences.replaceApps(apps: Set<String>) {
     (this[Keys.MANAGED_APPS].orEmpty() - apps).forEach { remove(Keys.tag(it)) }
     this[Keys.SHORTCUTS] = this[Keys.SHORTCUTS].orEmpty().intersect(apps)
+    if (apps.isEmpty()) remove(Keys.APPS_REVEALED_TOGETHER)
     this[Keys.MANAGED_APPS] = apps
     this[Keys.HIDDEN_APPS] = this[Keys.HIDDEN_APPS].orEmpty().intersect(apps)
   }
@@ -203,7 +218,10 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
   // Hidden-state writes must only be performed by Hider after the corresponding hide/unhide
   // side effect succeeds. UI and other callers should change managed items, not hidden state.
   suspend fun setHiddenApps(apps: Set<String>) =
-    dataStore.edit { it[Keys.HIDDEN_APPS] = apps.intersect(it[Keys.MANAGED_APPS] ?: emptySet()) }
+    dataStore.edit {
+      it[Keys.HIDDEN_APPS] = apps.intersect(it[Keys.MANAGED_APPS] ?: emptySet())
+      it.remove(Keys.APPS_REVEALED_TOGETHER)
+    }
 
   suspend fun setHiddenFolders(folders: Set<String>) =
     dataStore.edit {
@@ -263,7 +281,12 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     }
   }
 
-  suspend fun updateHidden(target: Target, keys: Set<String>, action: Hider.Action): Int {
+  suspend fun updateHidden(
+    target: Target,
+    keys: Set<String>,
+    action: Hider.Action,
+    bulk: Boolean = false,
+  ): Int {
     val managedKey = if (target == Target.APP) Keys.MANAGED_APPS else Keys.MANAGED_FOLDERS
     val hiddenKey = if (target == Target.APP) Keys.HIDDEN_APPS else Keys.HIDDEN_FOLDERS
     var changed = 0
@@ -276,6 +299,10 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
           Hider.Action.UNHIDE -> before - keys
         }
       prefs[hiddenKey] = after
+      if (target == Target.APP) {
+        prefs[Keys.APPS_REVEALED_TOGETHER] =
+          bulk && action == Hider.Action.UNHIDE && after.isEmpty() && managed.isNotEmpty()
+      }
       changed = kotlin.math.abs(after.size - before.size)
     }
     return changed
@@ -289,6 +316,7 @@ class HiderStateRepository @Inject constructor(@ApplicationContext context: Cont
     val SHORTCUTS = stringSetPreferencesKey("shortcutPkgNames")
     val MANAGED_APPS = stringSetPreferencesKey("hidePkgNames")
     val MANAGED_FOLDERS = stringSetPreferencesKey("hideFilePath")
+    val APPS_REVEALED_TOGETHER = booleanPreferencesKey("appsRevealedTogether")
     val HIDDEN_APPS = stringSetPreferencesKey("hiddenApps")
     val HIDDEN_FOLDERS = stringSetPreferencesKey("hiddenFolders")
   }

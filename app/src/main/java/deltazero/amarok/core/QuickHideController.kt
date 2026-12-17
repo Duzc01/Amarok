@@ -28,12 +28,8 @@ import kotlinx.coroutines.launch
 /**
  * Single reactive authority for the Quick Hide foreground service and its panic button overlay.
  *
- * The service's existence is a derived value of `quickHideService && state != HIDDEN`, not an
- * imperative side effect scattered across callers. This controller is the only code that starts and
- * stops [QuickHideService]; the service is a dumb host that renders [panicButtonState] onto a
- * single reused overlay. Stops are debounced so rapid hide/unhide bursts settle to one decision
- * instead of churning the service (which used to orphan overlay windows), and [reconcile] keys off
- * the actual service liveness reported back via [onServiceCreated]/[onServiceDestroyed].
+ * The service runs only after a bulk app reveal. Single-app launches and folder visibility do not
+ * trigger it. The service renders [panicButtonState] on a single reused overlay.
  *
  * All state below is touched only from the main thread (the collector runs on [Dispatchers.Main],
  * and the service lifecycle callbacks are main-thread).
@@ -53,18 +49,9 @@ constructor(
 
   private var serviceAlive = false
   private var startPending = false
-  private var desiredRun = false
 
   private val _panicButtonState = MutableStateFlow(PanicButtonState())
   val panicButtonState: StateFlow<PanicButtonState> = _panicButtonState.asStateFlow()
-
-  // Whether the user manages any apps or folders. With nothing managed there is nothing to hide, so
-  // the service must never run.
-  private val anyManaged =
-    combine(hiderStateRepo.managedApps, hiderStateRepo.managedFolders) { apps, folders ->
-        apps.isNotEmpty() || folders.isNotEmpty()
-      }
-      .distinctUntilChanged()
 
   @OptIn(FlowPreview::class)
   fun init() {
@@ -84,22 +71,17 @@ constructor(
         .collect { _panicButtonState.value = it }
     }
 
-    // Start while the shortcut or dialer activity is still in the foreground. Delay only
-    // stops so quick hide/unhide cycles can reuse the same service.
+    // Use the committed app snapshot for both live updates and foreground recovery.
     scope.launch {
       combine(
           settingsRepo.settings.map { it.quickHideService }.distinctUntilChanged(),
-          hiderController.state,
-          anyManaged,
-        ) { enabled, state, anyManaged ->
-          enabled && anyManaged && state != Hider.State.HIDDEN
+          hiderStateRepo.appsRevealedTogether,
+        ) { _, _ ->
+          currentShouldRun()
         }
-        .debounce { run -> if (run) 0L else DEBOUNCE_MS }
         .distinctUntilChanged()
-        .collect { run ->
-          desiredRun = run
-          reconcile()
-        }
+        .debounce { run -> if (run) 0L else DEBOUNCE_MS }
+        .collect { reconcile() }
     }
 
     // Re-assert when the app returns to the foreground, recovering a service killed under memory
@@ -109,7 +91,6 @@ constructor(
       .addObserver(
         object : DefaultLifecycleObserver {
           override fun onStart(owner: LifecycleOwner) {
-            desiredRun = currentShouldRun()
             reconcile()
           }
         }
@@ -129,18 +110,11 @@ constructor(
     reconcile()
   }
 
-  private fun currentShouldRun(): Boolean {
-    val settings = settingsRepo.settings.value
-    val anyManaged =
-      hiderStateRepo.managedApps.value.isNotEmpty() ||
-        hiderStateRepo.managedFolders.value.isNotEmpty()
-    return settings.quickHideService &&
-      anyManaged &&
-      hiderController.state.value != Hider.State.HIDDEN
-  }
+  internal fun currentShouldRun() =
+    settingsRepo.settings.value.quickHideService && hiderStateRepo.appsRevealedTogether.value
 
   private fun reconcile() {
-    if (desiredRun) {
+    if (currentShouldRun()) {
       if (!serviceAlive && !startPending) doStart()
     } else {
       if (serviceAlive) doStop()

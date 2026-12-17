@@ -68,6 +68,12 @@ class QuickHideService : LifecycleService() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     super.onStartCommand(intent, flags, startId)
 
+    // Android can recreate a sticky service after an app has already been hidden again.
+    if (!quickHideController.currentShouldRun()) {
+      stopSelf(startId)
+      return START_NOT_STICKY
+    }
+
     val notification: Notification =
       NotificationCompat.Builder(this, CHANNEL_ID)
         .setContentTitle(getText(R.string.quick_hide_notification_title))
