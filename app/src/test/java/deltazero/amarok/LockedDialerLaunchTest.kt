@@ -1,5 +1,6 @@
 package deltazero.amarok
 
+import android.app.Activity
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
@@ -11,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import deltazero.amarok.receivers.DialerReceiver
 import deltazero.amarok.ui.DialerLaunchActivity
 import deltazero.amarok.ui.MainActivity
+import deltazero.amarok.ui.ShortcutLaunchActivity
 import deltazero.amarok.utils.SecurityUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -90,7 +92,62 @@ class LockedDialerLaunchTest {
     assertTrue(SecurityUtil.isDisguiseNeeded(settings))
   }
 
+  private fun shortcutIntent() =
+    Intent(app, ShortcutLaunchActivity::class.java)
+      .setAction(Intent.ACTION_VIEW)
+      .putExtra(ShortcutLaunchActivity.EXTRA_TARGET_PACKAGE, target)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+  @Test
+  fun existingPinnedShortcutLeavesAmarokLocked() = runBlocking {
+    settings.setDisguise(false)
+    withTimeout(10000) { settings.settings.first { !it.disguise } }
+    enableShortcut()
+    verifyLaunch(
+      ShortcutLaunchActivity::class.java,
+      shortcutIntent().addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+  }
+
+  @Test
+  fun pinnedShortcutDirectlyOpensOnlyItsTargetWhileLockedAndDisguised() = runBlocking {
+    enableShortcut()
+    verifyLaunch(ShortcutLaunchActivity::class.java, shortcutIntent())
+    assertTrue(SecurityUtil.isDisguiseNeeded(settings))
+  }
+
+  private suspend fun enableShortcut() {
+    repo.setShortcut(target, true)
+    withTimeout(10000) { repo.launchOptions.first { target in it.shortcuts } }
+  }
+
+  @Test
+  fun shortcutDoesNotOpenAmarokOrRevealAnAppWhenDisabledOrDeviceLocked() = runBlocking {
+    fun verifyRejected(intent: Intent = shortcutIntent()) {
+      val activity = Robolectric.buildActivity(ShortcutLaunchActivity::class.java, intent).setup()
+      try {
+        assertTrue(activity.get().isFinishing)
+        assertNull(shadowOf(app).nextStartedActivity)
+        assertEquals(apps, repo.hiddenApps.value)
+      } finally {
+        activity.pause().stop().destroy()
+      }
+    }
+    verifyRejected()
+    enableShortcut()
+    verifyRejected(shortcutIntent().setAction(Intent.ACTION_MAIN))
+    verifyRejected(shortcutIntent().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY))
+    keyguard.setKeyguardLocked(true)
+    verifyRejected()
+  }
+
   private suspend fun verifyDirectLaunch() {
+    val direct = checkNotNull(dial("0012"))
+    assertEquals(DialerLaunchActivity::class.java.name, direct.component?.className)
+    verifyLaunch(DialerLaunchActivity::class.java, direct)
+  }
+
+  private suspend fun <T : Activity> verifyLaunch(entry: Class<T>, intent: Intent) {
     val launcher = ComponentName(target, "$target.Main")
     val pm = shadowOf(app.packageManager)
     pm.addActivityIfNotPresent(launcher).exported = true
@@ -98,9 +155,7 @@ class LockedDialerLaunchTest {
       launcher,
       IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
     )
-    val direct = checkNotNull(dial("0012"))
-    assertEquals(DialerLaunchActivity::class.java.name, direct.component?.className)
-    val activity = Robolectric.buildActivity(DialerLaunchActivity::class.java, direct).setup()
+    val activity = Robolectric.buildActivity(entry, intent).setup()
     try {
       val started =
         withTimeout(10000) {

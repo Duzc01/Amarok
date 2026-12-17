@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import deltazero.amarok.R
 import deltazero.amarok.receivers.DialerReceiver
 import deltazero.amarok.ui.DialerLaunchActivity
+import deltazero.amarok.ui.ShortcutLaunchActivity
 import deltazero.amarok.utils.ConfigPorter
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -27,7 +28,7 @@ class LaunchOptionsTest {
   private val context: Context = ApplicationProvider.getApplicationContext()
 
   @Test
-  fun bothDialerActionsReachTheReceiverButTheLaunchActivityIsPrivate() {
+  fun bothDialerActionsReachTheReceiverButLaunchActivitiesArePrivate() {
     val pm = context.packageManager
     for (action in
       listOf("android.provider.Telephony.SECRET_CODE", "android.telephony.action.SECRET_CODE")) {
@@ -38,9 +39,9 @@ class LaunchOptionsTest {
         }
       )
     }
-    assertFalse(
-      pm.getActivityInfo(ComponentName(context, DialerLaunchActivity::class.java), 0).exported
-    )
+    for (entry in listOf(DialerLaunchActivity::class.java, ShortcutLaunchActivity::class.java)) {
+      assertFalse(pm.getActivityInfo(ComponentName(context, entry), 0).exported)
+    }
   }
 
   @Test
