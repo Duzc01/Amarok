@@ -28,8 +28,8 @@ import kotlinx.coroutines.launch
 /**
  * Single reactive authority for the Quick Hide foreground service and its panic button overlay.
  *
- * The service runs only after a bulk app reveal. Single-app launches and folder visibility do not
- * trigger it. The service renders [panicButtonState] on a single reused overlay.
+ * A visible managed app without a configured shortcut needs Quick Hide regardless of how it was
+ * revealed. Folder visibility does not affect the service.
  *
  * All state below is touched only from the main thread (the collector runs on [Dispatchers.Main],
  * and the service lifecycle callbacks are main-thread).
@@ -75,7 +75,7 @@ constructor(
     scope.launch {
       combine(
           settingsRepo.settings.map { it.quickHideService }.distinctUntilChanged(),
-          hiderStateRepo.appsRevealedTogether,
+          hiderStateRepo.hasVisibleAppWithoutShortcut,
         ) { _, _ ->
           currentShouldRun()
         }
@@ -111,7 +111,8 @@ constructor(
   }
 
   internal fun currentShouldRun() =
-    settingsRepo.settings.value.quickHideService && hiderStateRepo.appsRevealedTogether.value
+    settingsRepo.settings.value.quickHideService &&
+      hiderStateRepo.hasVisibleAppWithoutShortcut.value
 
   private fun reconcile() {
     if (currentShouldRun()) {

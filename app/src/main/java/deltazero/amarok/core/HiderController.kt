@@ -150,8 +150,7 @@ constructor(
             Target.FOLDER -> runFolders(keys, action)
           }
         if (completed.isEmpty()) return completed
-        val count =
-          hiderStateRepo.updateHidden(kind, completed, action, bulk = items == null && !force)
+        val count = hiderStateRepo.updateHidden(kind, completed, action)
         if (count > 0) {
           changed = true
           automation.itemsChanged(kind, action, count, external)
